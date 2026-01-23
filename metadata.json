@@ -1,0 +1,5 @@
+{
+  "name": "Bell System",
+  "description": "A centralized management dashboard for an IoT-enabled academic bell system using Firebase and ESP32, featuring adjustable schedules, department-wise controls, and AI-powered timetable generation.",
+  "requestFramePermissions": []
+}
