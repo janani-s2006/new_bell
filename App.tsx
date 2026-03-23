@@ -11,13 +11,14 @@ import ConfigPanel from './components/ConfigPanel';
 import TimetablePreview from './components/TimetablePreview';
 import GeminiAssistant from './components/GeminiAssistant';
 import NodeStatusMonitor from './components/NodeStatusMonitor';
+import ProjectExplanation from './components/ProjectExplanation';
 import LoginPage from './components/LoginPage';
 import { updateActiveMode, toggleBroadcastMode, triggerManualBell, updateScheduleTimings, seedDatabase } from './services/databaseService';
 
 const App: React.FC = () => {
   const [user, setUser] = useState<User | null>(null);
   const [authLoading, setAuthLoading] = useState(true);
-  const [activeTab, setActiveTab] = useState<'dashboard' | 'config'>('dashboard');
+  const [activeTab, setActiveTab] = useState<'dashboard' | 'config' | 'instructions'>('dashboard');
   const [dbState, setDbState] = useState<DatabaseState | null>(null);
   const [isEmpty, setIsEmpty] = useState(false);
   const [initializing, setInitializing] = useState(false);
@@ -51,20 +52,37 @@ const App: React.FC = () => {
       const keys = ['p1', 'p2', 'i1', 'p3', 'p4', 'l', 'p5', 'p6', 'i2', 'p7', 'p8'];
       const labels = ['Period 1', 'Period 2', 'Interval 1', 'Period 3', 'Period 4', 'Lunch Break', 'Period 5', 'Period 6', 'Interval 2', 'Period 7', 'Period 8'];
       
-      const mapFlatToSlots = (flat: any): BellSlot[] => {
+      const mapFlatToSlots = (flat: any, prefix: string = ''): BellSlot[] => {
         if (!flat) return labels.map(l => ({ label: l, startTime: "00:00", endTime: "00:00", type: 'period' }));
         return keys.map((k, i) => ({
           label: labels[i],
-          startTime: flat[`${k}_s`] || "00:00",
-          endTime: flat[`${k}_e`] || "00:00",
+          startTime: flat[`${prefix}${k}_s`] || "00:00",
+          endTime: flat[`${prefix}${k}_e`] || "00:00",
           type: labels[i].includes('Period') ? 'period' : (labels[i].includes('Lunch') ? 'lunch' : 'interval')
         }));
+      };
+
+      const parseConfig = (type: ScheduleType): ScheduleConfig => {
+        const sched = data.schedules?.[type] || {};
+        const config: ScheduleConfig = {
+          daysEnabled: sched.daysEnabled !== undefined ? sched.daysEnabled : (type === ScheduleType.NORMAL ? [1,2,3,4,5] : [1,2,3,4,5,6]),
+          slots: mapFlatToSlots(sched),
+          isDayWise: !!sched.isDayWise
+        };
+
+        if (config.isDayWise) {
+          config.daySpecificSlots = {};
+          [0,1,2,3,4,5,6].forEach(day => {
+            config.daySpecificSlots![day] = mapFlatToSlots(sched, `d${day}_`);
+          });
+        }
+        return config;
       };
 
       const departments: Department[] = Object.entries(data.nodes || {}).map(([id, node]: [string, any]) => ({
         id,
         name: id.toUpperCase(),
-        isActive: (Date.now() - (node.lastSeen || 0)) < 120000,
+        isActive: (Date.now() / 1000 - (node.lastSeen || 0)) < 120, // 2 minutes threshold
         lastBellTriggered: node.lastTriggerTime || 'Never',
         statusMessage: node.status || 'OK'
       }));
@@ -76,14 +94,8 @@ const App: React.FC = () => {
           lastConfigUpdate: data.system.lastUpdate || Date.now()
         },
         schedules: {
-          [ScheduleType.NORMAL]: { 
-            daysEnabled: data.schedules?.normal?.daysEnabled || [1,2,3,4,5], 
-            slots: mapFlatToSlots(data.schedules?.normal) 
-          },
-          [ScheduleType.EXAM]: { 
-            daysEnabled: data.schedules?.exam?.daysEnabled || [1,2,3,4,5,6], 
-            slots: mapFlatToSlots(data.schedules?.exam) 
-          }
+          [ScheduleType.NORMAL]: parseConfig(ScheduleType.NORMAL),
+          [ScheduleType.EXAM]: parseConfig(ScheduleType.EXAM)
         },
         departments
       });
@@ -121,7 +133,9 @@ const App: React.FC = () => {
     
     const merged: ScheduleConfig = {
       daysEnabled: cfg.daysEnabled || currentConfig.daysEnabled,
-      slots: (cfg.slots as BellSlot[]) || currentConfig.slots
+      slots: (cfg.slots as BellSlot[]) || currentConfig.slots,
+      isDayWise: cfg.isDayWise !== undefined ? cfg.isDayWise : currentConfig.isDayWise,
+      daySpecificSlots: cfg.daySpecificSlots || currentConfig.daySpecificSlots
     };
 
     updateScheduleTimings(activeType, merged);
@@ -205,8 +219,9 @@ const App: React.FC = () => {
     <div className="min-h-screen pb-12">
       <Header 
         activeTab={activeTab} 
-        setActiveTab={setActiveTab} 
+        setActiveTab={(tab) => setActiveTab(tab as any)} 
         onLogout={handleLogout}
+        hasInstructionsTab={true}
       />
       
       {aiUpdateSuccess && (
@@ -229,7 +244,10 @@ const App: React.FC = () => {
                   onToggleAll={toggleBroadcastMode} 
                   onTriggerBell={triggerManualBell}
                 />
-                <TimetablePreview slots={activeConfig.slots} days={activeConfig.daysEnabled} />
+                <TimetablePreview 
+                  slots={activeConfig.isDayWise ? (activeConfig.daySpecificSlots?.[new Date().getDay()] || activeConfig.slots) : activeConfig.slots} 
+                  days={activeConfig.daysEnabled} 
+                />
               </div>
               <div className="space-y-8">
                 <GeminiAssistant 
@@ -247,6 +265,9 @@ const App: React.FC = () => {
             onUpdate={updateScheduleTimings} 
             onTypeChange={updateActiveMode}
           />
+        )}
+        {activeTab === 'instructions' && (
+          <ProjectExplanation />
         )}
       </main>
     </div>

@@ -2,12 +2,13 @@
 import React from 'react';
 
 interface HeaderProps {
-  activeTab: 'dashboard' | 'config';
-  setActiveTab: (tab: 'dashboard' | 'config') => void;
+  activeTab: 'dashboard' | 'config' | 'instructions';
+  setActiveTab: (tab: 'dashboard' | 'config' | 'instructions') => void;
   onLogout: () => void;
+  hasInstructionsTab?: boolean;
 }
 
-const Header: React.FC<HeaderProps> = ({ activeTab, setActiveTab, onLogout }) => {
+const Header: React.FC<HeaderProps> = ({ activeTab, setActiveTab, onLogout, hasInstructionsTab }) => {
   return (
     <header className="bg-white border-b border-slate-200 sticky top-0 z-30">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
@@ -48,6 +49,18 @@ const Header: React.FC<HeaderProps> = ({ activeTab, setActiveTab, onLogout }) =>
               >
                 Config
               </button>
+              {hasInstructionsTab && (
+                <button
+                  onClick={() => setActiveTab('instructions')}
+                  className={`px-3 py-2 rounded-md text-xs sm:text-sm font-medium transition-colors ${
+                    activeTab === 'instructions' 
+                      ? 'bg-indigo-50 text-indigo-700' 
+                      : 'text-slate-500 hover:text-slate-700 hover:bg-slate-50'
+                  }`}
+                >
+                  Instructions
+                </button>
+              )}
             </nav>
             
             <div className="h-6 w-px bg-slate-200 mx-1"></div>

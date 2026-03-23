@@ -14,6 +14,8 @@ export interface BellSlot {
 export interface ScheduleConfig {
   daysEnabled: number[]; 
   slots: BellSlot[];     
+  isDayWise?: boolean;
+  daySpecificSlots?: Record<number, BellSlot[]>;
 }
 
 export interface Department {

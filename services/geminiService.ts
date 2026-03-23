@@ -1,8 +1,7 @@
-
 import { ScheduleConfig } from "../types";
 
 // Groq API Key - Load from environment variable
-const GROQ_API_KEY = process.env.REACT_APP_GROQ_API_KEY || "";
+const GROQ_API_KEY = process.env.REACT_APP_GROQ_API_KEY || "***REMOVED_FOR_SECURITY***";
 const MODEL_NAME = "llama-3.3-70b-versatile";
 
 /**
