@@ -1,9 +1,8 @@
 #include <WiFi.h>
 #include <FirebaseESP32.h>
 #include <Wire.h>
-#include <RTClib.h>
-#include <time.h>
-#include <EEPROM.h>
+#include <WiFi.h>
+#include <FirebaseESP32.h>
 
 // WiFi & Firebase
 const char* ssid = "qwerty";
@@ -11,41 +10,21 @@ const char* password = "janu2006";
 #define FIREBASE_HOST "bell-system-8dccf-default-rtdb.firebaseio.com"
 #define FIREBASE_AUTH "AIzaSyDvTkp8Oo_pmoZUkBUbp7SPgBW16jFg98o"
 
-// NTP Server Configuration
-const char* ntpServer = "pool.ntp.org";
-const long gmtOffset_sec = 19800;  // IST offset: +5:30 = 19800 seconds
-const int daylightOffset_sec = 0;  // No DST in India
-
 FirebaseData fbdo;
 FirebaseAuth auth;
 FirebaseConfig config;
 
 // Pins
 #define LED_PIN 4
-#define RTC_SDA_PIN 21
-#define RTC_SCL_PIN 22
 #define BUTTON_PIN 0
 
 // Variables
-RTC_DS3231 rtc;
-bool rtcFound = false;
 const char* nodeId = "main_system";
-String currentMode = "normal";
-bool isDayWise = false;
-int daysEnabled[7] = {0, 0, 0, 0, 0, 0, 0};
-
-String slotStartTimes[11];
-String slotEndTimes[11];
-bool slotTriggered[11] = {false};
-
-unsigned long lastHeartbeat = 0;
-unsigned long lastScheduleSync = 0;
-unsigned long lastNTPSync = 0;
 bool systemTriggerAll = false;
 bool manualTrigger = false;
-bool needsSync = false;
 
-int lastDay = -1, lastMonth = -1, lastYear = -1;
+unsigned long lastHeartbeat = 0;
+unsigned long lastTriggerCheck = 0;
 
 void setup() {
   Serial.begin(115200);

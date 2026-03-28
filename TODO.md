@@ -1,13 +1,34 @@
-# TODO: Upload project to GitHub https://github.com/janani-s2006/new_bell
+# Bell Auto-Trigger via Cloud Functions - Progress Tracker
 
-**Planned Steps:**
-1. [x] Install GitHub CLI (`gh`) - installed at C:\Program Files\GitHub CLI\gh.exe; PATH update pending
-2. [ ] Authenticate `gh auth login`
-3. [x] Updated remote to new_bell (git remote set-url)
-4. [ ] git add .
-5. [ ] git commit -m "Upload complete changes: React app, ESP32 controller, services"
-6. [ ] git push origin main
-7. [ ] git checkout -b blackboxai/upload-bell-system && git push -u origin blackboxai/upload-bell-system
-8. [ ] gh pr create --title "Upload bell-system project" --body "Complete project upload"
+## Completed
+- [x] Analyzed codebase (ESP32 RTC issues identified)
+- [x] Planned Cloud Functions scheduler (reliable alternative)
 
-**Progress:** Remote updated to new_bell. Pending: gh ready/auth, stage/commit/push/PR. Git status shows modified/untracked files ready.
+## Completed Steps
+- [x] Created functions/package.json, index.js (Cloud cron scheduler every 1min)
+- [x] firebase.json config
+- [x] New esp32_cloud_listener.ino (simplified listener, no RTC deps)
+
+## Pending Steps
+1. **Deploy Cloud Functions:** 
+   ```
+   npm install -g firebase-tools
+   firebase login
+   firebase use bell-system-8dccf  (or firebase projects:list)
+   cd functions && npm install
+   firebase deploy --only functions
+   ```
+2. **Flash ESP32:** Upload esp32_cloud_listener.ino (Arduino IDE)
+3. **Test:**
+   - Dashboard → Set P1 to current time +1min (e.g., 14:35)
+   - Check Firebase Console → Functions logs
+   - Verify /system/triggerAll=true → ESP32 rings
+   - Serial monitor confirms "Cloud Auto-Bell"
+
+## Success Criteria
+- Auto bells trigger exactly on schedule (Cloud accurate)
+- Manual dashboard button works
+- ESP32 stable, low power (no RTC/NTP polling)
+
+Run deploy commands next!
+
